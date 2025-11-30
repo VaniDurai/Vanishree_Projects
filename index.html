@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Bank Account Simulation</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 font-sans">
+
+  <div class="max-w-2xl mx-auto p-6">
+    <h1 class="text-2xl font-bold text-center mb-6 text-blue-700">🏦 Bank Account Simulation</h1>
+
+    <!-- Create Account Section -->
+    <div id="createAccountSection" class="bg-white shadow-md rounded-lg p-6 mb-6">
+      <h2 class="text-xl font-semibold mb-3 text-gray-700">Create Account</h2>
+      <input type="text" id="accountName" placeholder="Full Name" class="w-full p-2 border rounded mb-3">
+      <input type="password" id="accountPassword" placeholder="Password" class="w-full p-2 border rounded mb-3">
+      <input type="number" id="initialBalance" placeholder="Initial Balance" class="w-full p-2 border rounded mb-4">
+      <button onclick="createAccount()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded w-full">➕ Create Account</button>
+    </div>
+
+    <!-- Login Section -->
+    <div id="loginSection" class="bg-white shadow-md rounded-lg p-6 mb-6">
+      <h2 class="text-xl font-semibold mb-3 text-gray-700">Login</h2>
+      <input type="text" id="loginAccountNumber" placeholder="Account Number" class="w-full p-2 border rounded mb-3">
+      <input type="password" id="loginPassword" placeholder="Password" class="w-full p-2 border rounded mb-4">
+      <button onclick="login()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded w-full">🔑 Login</button>
+    </div>
+
+    <!-- Dashboard -->
+    <div id="dashboard" class="hidden bg-white shadow-md rounded-lg p-6">
+      <h2 class="text-xl font-semibold mb-4 text-gray-700">Welcome, <span id="userName"></span></h2>
+      <p class="text-gray-600 mb-4">Account Number: <span id="userAccountNumber"></span></p>
+      <p class="text-lg font-bold mb-6">Balance: ₹<span id="userBalance">0</span></p>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+        <!-- Deposit -->
+        <div class="p-4 border rounded-lg">
+          <h3 class="font-semibold mb-2">Deposit</h3>
+          <input type="number" id="depositAmount" placeholder="Amount" class="w-full p-2 border rounded mb-2">
+          <button onclick="depositMoney()" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded w-full">💰 Deposit</button>
+        </div>
+
+        <!-- Withdraw -->
+        <div class="p-4 border rounded-lg">
+          <h3 class="font-semibold mb-2">Withdraw</h3>
+          <input type="number" id="withdrawAmount" placeholder="Amount" class="w-full p-2 border rounded mb-2">
+          <button onclick="withdrawMoney()" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded w-full">💸 Withdraw</button>
+        </div>
+      </div>
+
+      <!-- Transfer -->
+      <div class="p-4 border rounded-lg mb-6">
+        <h3 class="font-semibold mb-2">Transfer</h3>
+        <select id="transferRecipient" class="w-full p-2 border rounded mb-2"></select>
+        <input type="number" id="transferAmount" placeholder="Amount" class="w-full p-2 border rounded mb-2">
+        <button onclick="transferMoney()" class="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded w-full">🔄 Transfer</button>
+      </div>
+
+      <!-- Reset Password -->
+      <div class="p-4 border rounded-lg mb-6">
+        <h3 class="font-semibold mb-2">Reset Password</h3>
+        <input type="password" id="newPassword" placeholder="New Password" class="w-full p-2 border rounded mb-2">
+        <button onclick="resetPassword()" class="bg-yellow-500 hover:bg-yellow-600 text-white px-4 py-2 rounded w-full">🔒 Reset Password</button>
+      </div>
+
+      <!-- Transactions -->
+      <div>
+        <h3 class="font-semibold mb-3">Transaction History</h3>
+        <div id="transactionHistory" class="bg-gray-50 p-3 rounded-lg h-48 overflow-y-auto text-sm"></div>
+      </div>
+
+      <button onclick="logout()" class="mt-6 bg-gray-700 hover:bg-gray-800 text-white px-4 py-2 rounded w-full">🚪 Logout</button>
+    </div>
+  </div>
+
+  <script>
+    let accounts = [];
+    let loggedInUser = null;
+    let accountCounter = 1000; // starting account numbers from AC1000
+
+    class BankAccount {
+      constructor(name, acc, pwd, balance) {
+        this.name = name;
+        this.accountNumber = acc;
+        this.password = pwd;
+        this.balance = balance;
+        this.transactions = [];
+        this.addTransaction(`Account created with balance: ₹${balance}`, "info");
+      }
+      addTransaction(desc, type) {
+        this.transactions.push({
+          desc,
+          type,
+          date: new Date().toLocaleString()
+        });
+      }
+    }
+
+    function generateAccountNumber() {
+      return "AC" + (accountCounter++).toString().padStart(4, "0");
+    }
+
+    function getAccountDisplay(accNumber) {
+      const acc = accounts.find(a => a.accountNumber === accNumber);
+      return acc ? `${acc.name} (${acc.accountNumber})` : accNumber;
+    }
+
+    function createAccount() {
+      const name = document.getElementById("accountName").value.trim();
+      const pwd = document.getElementById("accountPassword").value.trim();
+      const bal = parseFloat(document.getElementById("initialBalance").value);
+
+      if (name && pwd && !isNaN(bal)) {
+        const accNum = generateAccountNumber();
+        accounts.push(new BankAccount(name, accNum, pwd, bal));
+        document.getElementById("accountName").value = "";
+        document.getElementById("accountPassword").value = "";
+        document.getElementById("initialBalance").value = "";
+        alert(`Account created successfully! Your Account Number is ${accNum}`);
+      } else {
+        alert("Enter valid account details");
+      }
+    }
+
+    function login() {
+      const acc = document.getElementById("loginAccountNumber").value.trim();
+      const pwd = document.getElementById("loginPassword").value.trim();
+      const user = accounts.find(a => a.accountNumber === acc && a.password === pwd);
+
+      if (user) {
+        loggedInUser = user;
+        document.getElementById("loginSection").classList.add("hidden");
+        document.getElementById("createAccountSection").classList.add("hidden");
+        document.getElementById("dashboard").classList.remove("hidden");
+        updateUI();
+      } else {
+        alert("Invalid login credentials");
+      }
+    }
+
+    function logout() {
+      loggedInUser = null;
+      document.getElementById("dashboard").classList.add("hidden");
+      document.getElementById("loginSection").classList.remove("hidden");
+      document.getElementById("createAccountSection").classList.remove("hidden");
+    }
+
+    function resetPassword() {
+      const newPwd = document.getElementById("newPassword").value.trim();
+      if (newPwd.length < 4) {
+        alert("Password must be at least 4 characters");
+        return;
+      }
+      loggedInUser.password = newPwd;
+      document.getElementById("newPassword").value = "";
+      loggedInUser.addTransaction("Password changed successfully", "info");
+      alert("Password updated successfully!");
+      updateUI();
+    }
+
+    function updateUI() {
+      if (!loggedInUser) return;
+      document.getElementById("userName").textContent = loggedInUser.name;
+      document.getElementById("userAccountNumber").textContent = loggedInUser.accountNumber;
+      document.getElementById("userBalance").textContent = loggedInUser.balance.toFixed(2);
+      updateRecipientDropdown();
+      updateTransactionHistory();
+    }
+
+    function depositMoney() {
+      const amt = parseFloat(document.getElementById("depositAmount").value);
+      if (!isNaN(amt) && amt > 0) {
+        loggedInUser.balance += amt;
+        loggedInUser.addTransaction(`Deposited ₹${amt}`, "credit");
+        document.getElementById("depositAmount").value = "";
+        updateUI();
+      } else {
+        alert("Enter valid deposit amount");
+      }
+    }
+
+    function withdrawMoney() {
+      const amt = parseFloat(document.getElementById("withdrawAmount").value);
+      if (!isNaN(amt) && amt > 0) {
+        if (loggedInUser.balance >= amt) {
+          loggedInUser.balance -= amt;
+          loggedInUser.addTransaction(`Withdrew ₹${amt}`, "debit");
+          document.getElementById("withdrawAmount").value = "";
+          updateUI();
+        } else {
+          alert("Insufficient balance");
+        }
+      } else {
+        alert("Enter valid withdrawal amount");
+      }
+    }
+
+    function transferMoney() {
+      const recipientAcc = document.getElementById("transferRecipient").value;
+      const amt = parseFloat(document.getElementById("transferAmount").value);
+
+      if (!recipientAcc || isNaN(amt) || amt <= 0) {
+        alert("Enter valid transfer details");
+        return;
+      }
+
+      if (loggedInUser.balance < amt) {
+        alert("Insufficient balance");
+        return;
+      }
+
+      const recipient = accounts.find(a => a.accountNumber === recipientAcc);
+      if (!recipient) {
+        alert("Recipient not found");
+        return;
+      }
+
+      loggedInUser.balance -= amt;
+      recipient.balance += amt;
+
+      loggedInUser.addTransaction(`Transferred ₹${amt} to ${getAccountDisplay(recipient.accountNumber)}`, "debit");
+      recipient.addTransaction(`Received ₹${amt} from ${getAccountDisplay(loggedInUser.accountNumber)}`, "credit");
+
+      document.getElementById("transferAmount").value = "";
+      updateUI();
+      alert(`₹${amt} transferred to ${recipient.name}!`);
+    }
+
+    function updateRecipientDropdown() {
+      const dropdown = document.getElementById("transferRecipient");
+      dropdown.innerHTML = "<option value=''>-- Select Recipient --</option>";
+      accounts.forEach(acc => {
+        if (loggedInUser && acc.accountNumber !== loggedInUser.accountNumber) {
+          const option = document.createElement("option");
+          option.value = acc.accountNumber;
+          option.textContent = `${acc.name} (${acc.accountNumber})`;
+          dropdown.appendChild(option);
+        }
+      });
+    }
+
+    function updateTransactionHistory() {
+      const historyBox = document.getElementById("transactionHistory");
+      historyBox.innerHTML = "";
+
+      loggedInUser.transactions.slice().reverse().forEach(tx => {
+        const div = document.createElement("div");
+        let colorClass = "text-gray-700";
+        if (tx.type === "credit") colorClass = "text-green-600 font-semibold";
+        if (tx.type === "debit") colorClass = "text-red-600 font-semibold";
+        if (tx.type === "info") colorClass = "text-blue-600";
+
+        div.className = `p-2 border-b border-gray-200 ${colorClass}`;
+        div.textContent = `[${tx.date}] ${tx.desc}`;
+        historyBox.appendChild(div);
+      });
+    }
+  </script>
+</body>
+</html>
